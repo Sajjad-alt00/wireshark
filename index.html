@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireshark | دليل تحليل حزم الشبكة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== الألوان: عدّلها من هنا ===== */
+:root{color-scheme:dark;--bg:#0d1520;--panel:#132030;--line:#25384f;--text:#e3edf7;--muted:#93a8bf;--blue:#4aa8ff;--green:#5fd39a;--amber:#f2b84b;--red:#ff7b7b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.9}
+code,pre,.l{font-family:'JetBrains Mono',monospace;direction:ltr;unicode-bidi:isolate}
+code{color:var(--blue);font-size:.9em}
+.wrap{max-width:1180px;margin:auto;padding:0 18px}
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-block:12px}
+.hero{text-align:center;padding:42px 0 28px}
+.hero h1{font:700 clamp(2.4rem,8vw,4.2rem)/1.3 'JetBrains Mono',monospace;direction:ltr}
+.hero p{color:var(--muted);max-width:640px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.stats b{display:block;color:var(--blue)}
+.stats span{color:var(--muted);font-size:.85rem}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;padding-block:18px 40px;align-items:start}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+section{display:none}
+section.on{display:block;animation:f .25s}
+@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+h2{font-size:1.6rem;margin-bottom:10px}
+h4{font-size:1.05rem}
+section>p,section>ul,section>.card{margin-bottom:14px}
+ul,ol{padding-inline-start:22px}
+.note{border-inline-start:4px solid var(--blue)}
+.warn{border-inline-start:4px solid var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;direction:ltr;background:#09101a;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.row code{flex:1;overflow-x:auto;white-space:nowrap}
+.copy,.chip{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px 12px;font-size:.85rem;white-space:nowrap}
+.copy{font-family:Cairo,sans-serif;direction:rtl}
+.item{margin-bottom:14px}
+.item small{color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:var(--panel);color:var(--muted)}
+#pk{direction:ltr;font:.78rem 'JetBrains Mono',monospace;min-width:680px}
+#pk th,#pk td{text-align:left;white-space:nowrap}
+#pk tbody tr{cursor:pointer}
+#pk tbody tr:hover,#pk tr.sel{background:#1d3552}
+#pk tr.syn td{color:var(--amber)}
+#pk tr.bad td{color:var(--red)}
+#q{width:100%;direction:ltr;font-family:'JetBrains Mono',monospace;background:#09101a;color:var(--text);border:2px solid var(--line);border-radius:8px;padding:9px 12px}
+#q.ok{border-color:var(--green)}#q.err{border-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin-bottom:6px;direction:ltr;font:.82rem 'JetBrains Mono',monospace}
+summary{cursor:pointer;color:var(--blue)}
+footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);padding:18px}
+@media(max-width:760px){
+.stats{grid-template-columns:repeat(2,1fr)}
+.grid,.layout{grid-template-columns:minmax(0,1fr)}
+}
+/* ===== القائمة الجانبية الثابتة (بأسلوب Gemini) ===== */
+@media(min-width:901px){
+  body{padding-inline-start:320px}
+ .wrap{max-width:none;width:100%;margin:0;padding:0 28px}
+ main{max-width:1140px}
+  .layout{display:block;padding-block:18px 40px}
+  nav{
+    position:fixed;
+    top:12px;
+    right:12px;
+    width:316px;
+    height:calc(100vh - 24px);
+    z-index:50;
+    overflow-y:auto;
+    counter-reset:tab;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    background:linear-gradient(180deg,#0c1624,#09101a);
+    border:1.5px solid #2e4866;
+    border-radius:16px;
+    box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 0 1px rgba(74,168,255,.12),inset 0 1px 0 rgba(255,255,255,.06);
+    padding:18px 14px;
+  }
+  nav h3{
+    font-size:.9rem;
+    font-weight:700;
+    color:var(--muted);
+    margin:18px 12px 6px;
+  }
+  nav h3:first-child{margin-top:4px}
+  nav h3~h3{border-top:1px solid var(--line);padding-top:14px}
+ nav button{
+    counter-increment:tab;
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    min-height:48px;
+    font-size:1.05rem;
+    font-weight:600;
+    text-align:right;
+    background:rgba(19,32,48,.55);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 14px;
+    color:var(--text);
+    box-shadow:0 4px 12px rgba(0,0,0,.22);
+    transition:all .2s ease;
+  }
+  nav button::after{
+    content:counter(tab,decimal-leading-zero);
+    font:.78rem 'JetBrains Mono',monospace;
+    color:var(--muted);
+  }
+  nav button:hover{background:#132030}
+  nav button.on{
+    background:#173454;
+    border-color:var(--blue);
+    color:#fff;
+  }
+  nav button.on::after{color:var(--blue)}
+  body.present{padding-inline-start:0}
+  body.present nav{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;border-inline-end:none;border-bottom:1px solid var(--line)}
+}
+@media(max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav{display:flex;flex-direction:row;overflow-x:auto;gap:8px;padding:10px;background:#09101a;border-radius:12px}
+  nav h3{display:none}
+  nav button{white-space:nowrap;padding:8px 14px;font-size:1rem}
+}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ctrl .chip{font-size:1rem;padding:6px 18px}
+.tl{direction:ltr;padding:52px 30px}
+.track{position:relative;height:4px;background:var(--line)}
+#head{position:absolute;top:-8px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 8px 4px var(--blue);pointer-events:none;z-index:2}
+.pt{position:absolute;top:-10px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.pt.on{background:var(--c)}
+.pt span{position:absolute;top:26px;left:50%;transform:translateX(-50%);font:.75rem 'JetBrains Mono',monospace}
+.pt:nth-of-type(odd) span{top:-30px}
+#card{border-inline-start:6px solid var(--c);margin-bottom:14px}
+.risk{display:inline-block;border:1px solid var(--c);color:var(--c);border-radius:20px;padding:0 14px}
+/* ===== فحص الملفات والمقارنة ===== */
+#drop{display:block;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:30px;cursor:pointer;margin-bottom:12px}
+#drop.over,#drop:focus-within{border-color:var(--blue);background:var(--panel)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#info{overflow-wrap:anywhere}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cmp pre{background:#09101a;border-radius:8px;padding:10px;overflow-x:auto;text-align:left;font-size:.78rem;margin:8px 0}
+@media(max-width:760px){.cmp{grid-template-columns:minmax(0,1fr)}}
+/* ===== الهيرو ووضع العرض ===== */
+.hero h1{font-size:clamp(3.2rem,10vw,5.4rem);font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#ffffff,#4aa8ff,#5fd39a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #4aa8ff44)}
+.team{margin-top:14px;border-top:3px solid var(--blue)}
+.team h4{margin-bottom:6px}
+body.present .wrap{max-width:none}
+body.present .hero{display:none}
+body.present .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding-block:12px}
+body.present nav{position:static;flex-direction:row;flex-wrap:wrap;overflow:visible;padding:10px}
+body.present nav h3{display:none}
+body.present nav button{width:auto;min-height:52px;font-size:1.15rem}
+body.present main{zoom:1.3;min-width:0}
+body.present table,body.present #pk{min-width:0}
+body.present th,body.present td,body.present #pk th,body.present #pk td{white-space:normal;overflow-wrap:anywhere;padding:8px 6px}
+body.present .row code,body.present .cmp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1100px){body.present .cmp,body.present .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){body.present main{zoom:1.15}}
+</style>
+</head>
+<body>
+ 
+<header><div class="wrap">
+  <strong>الأمن السيبراني | حماية أنظمة التشغيل</strong>
+  <div><code>Wireshark</code> <button class="chip" id="pmode" aria-pressed="false">وضع العرض</button></div>
+</div></header>
+ 
+<div class="wrap">
+  <div class="hero">
+    <h1>Wireshark</h1>
+    <p>أداة مفتوحة المصدر لتحليل الحزم <span class="l">(Packet Analyzer)</span>.<br>تلتقط حركة الشبكة وتعرض تفاصيل كل حزمة طبقة بطبقة.</p>
+    <div class="stats">
+      <div class="card"><b class="l">.pcap / .pcapng</b><span>صيغ ملفات الالتقاط</span></div>
+      <div class="card"><b class="l">80 / 443 / 53</b><span>أبرز المنافذ</span></div>
+      <div class="card"><b class="l">Capture + Display</b><span>أنواع الفلاتر</span></div>
+      <div class="card"><b class="l">OSI L2 – L7</b><span>الطبقات التي تحللها</span></div>
+    </div>
+  </div>
+ 
+  <div class="layout">
+    <nav aria-label="أقسام الدليل">
+      <h3>الأساسيات</h3>
+      <button class="on" data-t="overview">نظرة عامة</button>
+      <button data-t="how">آلية العمل</button>
+      <button data-t="filters">فلاتر العرض</button>
+      <h3>التحليل الأمني</h3>
+      <button data-t="scen">سيناريوهات أمنية</button>
+      <button data-t="proto">مقارنة البروتوكولات</button>
+      <h3>التطبيق</h3>
+      <button data-t="sim">تجربة عملية</button>
+      <button data-t="time">بصمة الحزمة</button>
+      <button data-t="pcap">فحص .pcap ومقارنة التشفير</button>
+      <button data-t="kali">Kali Linux والملفات</button>
+    </nav>
+ 
+    <main>
+      <section id="overview" class="on">
+        <h2>نظرة عامة</h2>
+        <p>Wireshark يقرأ الحزم المارة عبر كرت الشبكة ويحوّلها من بايتات خام إلى حقول مفهومة: من أرسل، ومن استقبل، وبأي بروتوكول، وماذا تحمل.</p>
+        <h4>متى نستخدمه؟</h4>
+        <ul>
+          <li>تشخيص مشاكل الاتصال والبطء.</li>
+          <li>التحقق من أن البيانات الحساسة مشفّرة.</li>
+          <li>التحقيق في الحوادث الأمنية وتحليل ملفات الالتقاط.</li>
+          <li>فهم البروتوكولات عملياً أثناء الدراسة.</li>
+        </ul>
+        <div class="card note"><b>ملاحظة:</b> استخدم الأداة فقط في شبكتك أو في مختبر لديك تصريح صريح بفحصه. التقاط بيانات الآخرين دون إذن مخالف للقانون.</div>
+        <div class="card team">
+          <h4>فريق المشروع والإشراف</h4>
+          <p><b>إعداد وتنفيذ:</b>:مجهول</p>
+          <p><b>إشراف:</b> الأستاذ عباس</p>
+        </div>
+      </section>
+ 
+      <section id="how">
+        <h2>آلية العمل</h2>
+        <p>تمر البيانات بثلاث مراحل متتالية:</p>
+        <div class="grid">
+          <div class="card"><h4>1. التقاط <span class="l">Capture</span></h4>تنسخ مكتبة <code>libpcap</code> أو <code>Npcap</code> الحزم من الواجهة. وضع <code>Promiscuous</code> يسمح باستلام ما يصل الكرت حتى لو لم يكن موجهاً إليه.</div>
+          <div class="card"><h4>2. تفكيك <span class="l">Dissection</span></h4>تُفسَّر كل حزمة طبقياً: <code>Ethernet</code> ثم <code>IP</code> ثم <code>TCP/UDP</code> ثم بروتوكول التطبيق.</div>
+          <div class="card"><h4>3. تصفية <span class="l">Display Filter</span></h4>تُخفى الحزم غير المطلوبة من العرض دون حذفها من الملف.</div>
+        </div>
+        <div class="card note">فلتر الالتقاط (مثل <code>port 80</code>) يحدد ما يُسجَّل أصلاً، أما فلتر العرض (مثل <code>tcp.port == 80</code>) فيحدد ما تراه فقط.</div>
+      </section>
+ 
+      <section id="filters">
+        <h2>فلاتر العرض</h2>
+        <div id="flist"></div>
+      </section>
+ 
+      <section id="scen">
+        <h2>سيناريوهات أمنية</h2>
+        <div class="card item">
+          <h4>بيانات دخول بنص واضح عبر HTTP</h4>
+          <p>موقع داخلي يرسل نموذج الدخول دون تشفير.</p>
+          <ol>
+            <li>طبّق <code>http.request.method == "POST"</code>.</li>
+            <li>افتح طبقة <code>HTML Form URL Encoded</code>، أو اختر <span class="l">Follow → HTTP Stream</span>.</li>
+            <li>إذا ظهرت كلمة المرور مقروءة فالمعالجة: فرض HTTPS وتفعيل HSTS وتغيير كلمة المرور المكشوفة.</li>
+          </ol>
+        </div>
+        <div class="card item">
+          <h4>رصد Port Scan</h4>
+          <p>مصدر واحد يرسل SYN إلى منافذ كثيرة خلال وقت قصير.</p>
+          <ol>
+            <li>طبّق <code>tcp.flags.syn == 1 && tcp.flags.ack == 0</code>.</li>
+            <li>راجع <span class="l">Statistics → Conversations</span> لمعرفة عدد المنافذ لكل مصدر.</li>
+            <li>الرد <code>SYN, ACK</code> يعني منفذاً مفتوحاً، و<code>RST</code> يعني مغلقاً. المعالجة: جدار ناري و IDS.</li>
+          </ol>
+        </div>
+        <div class="card warn"><b>أخطاء شائعة:</b>
+          <ul>
+            <li>اعتبار كل SYN هجوماً؛ فهو بداية أي اتصال TCP طبيعي. انظر إلى النمط والعدد.</li>
+            <li>توقّع قراءة محتوى HTTPS مباشرة؛ يلزم مفاتيح الجلسة.</li>
+            <li>الالتقاط على الواجهة الخطأ، أو توقّع رؤية كل حركة الشبكة على منفذ Switch عادي.</li>
+            <li>مشاركة ملف <code>.pcapng</code> يحتوي كلمات مرور أو Cookies.</li>
+          </ul>
+        </div>
+      </section>
+ 
+      <section id="proto">
+        <h2>مقارنة البروتوكولات</h2>
+        <div class="scroll"><table>
+          <tr><th>البروتوكول</th><th>المنفذ</th><th>التشفير</th><th>الاستخدام الأمني</th></tr>
+          <tr><td><code>HTTP</code></td><td><code>80/TCP</code></td><td style="color:var(--red)">لا يوجد</td><td>كشف البيانات المرسلة بنص واضح</td></tr>
+          <tr><td><code>HTTPS/TLS</code></td><td><code>443/TCP</code> (و UDP مع HTTP/3)</td><td style="color:var(--green)">مشفّر</td><td>فحص إصدار TLS والشهادة واسم الخادم SNI</td></tr>
+          <tr><td><code>DNS</code></td><td><code>53/UDP, TCP</code></td><td style="color:var(--amber)">غير مشفّر افتراضياً</td><td>رصد النطاقات المشبوهة و DNS Tunneling</td></tr>
+          <tr><td><code>SSH</code></td><td><code>22/TCP</code></td><td style="color:var(--green)">مشفّر</td><td>إدارة آمنة ورصد محاولات التخمين</td></tr>
+        </table></div>
+      </section>
+ 
+      <section id="sim">
+        <h2>تجربة عملية</h2>
+        <p>بيانات وهمية للتعلّم. اكتب فلتراً أو اختر زراً، ثم اضغط على أي حزمة.</p>
+        <input id="q" aria-label="فلتر العرض" placeholder="Apply a display filter…  e.g. ip.addr == 192.168.1.50" spellcheck="false">
+        <div class="chips" id="chips"></div>
+        <p id="count" aria-live="polite"></p>
+        <div class="scroll"><table id="pk">
+          <thead><tr><th>No.</th><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Info</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <div id="det" class="card">اختر حزمة لعرض طبقاتها وتحليلها الأمني.</div>
+      </section>
+ 
+      <section id="time">
+        <h2>بصمة الحزمة</h2>
+        <p>سيناريو وهمي: مستخدم يتصفح، ومهاجم يفحص المنافذ. شغّل التسلسل أو اضغط على أي نقطة.</p>
+        <div class="ctrl"><button class="chip" id="play">▶ تشغيل</button><button class="chip" id="pause">⏸ إيقاف</button><button class="chip" id="reset">↺ إعادة</button></div>
+        <div class="card tl" style="margin-bottom:14px"><div class="track" id="track"><div id="head"></div></div></div>
+        <div class="card" id="card"></div>
+      </section>
+ 
+      <section id="pcap">
+        <h2>فحص .pcap ومقارنة التشفير</h2>
+        <label id="drop">اسحب ملف <code>.pcap</code> أو <code>.pcapng</code> وأفلته هنا، أو اضغط للاختيار.<br><small>الفحص محلي داخل المتصفح ولا يُرفع الملف.</small><input type="file" id="file" accept=".pcap,.pcapng"></label>
+        <div class="card" id="info" aria-live="polite">لم يُفحص أي ملف بعد.</div>
+        <h4>نفس طلب تسجيل الدخول: قبل التشفير وبعده</h4>
+        <div class="cmp">
+          <div class="card" style="border-color:var(--red)"><b style="color:var(--red)">قبل: <span class="l">HTTP, Port 80</span></b>
+<pre>POST /login HTTP/1.1
+Host: example.com
+Content-Type: application/x-www-form-urlencoded
+ 
+username=student&amp;password=Demo123</pre>المراقب يقرأ المسار واسم المستخدم وكلمة المرور.</div>
+          <div class="card" style="border-color:var(--green)"><b style="color:var(--green)">بعد: <span class="l">HTTPS/TLS, Port 443</span></b>
+<pre>TLS Application Data
+17 03 03 00 8a
+9f 3c a1 7e 52 d8 0b 64 e3 19 ...
+[encrypted]</pre>المراقب يرى العناوين والمنافذ والأحجام والتوقيت، وغالباً اسم الخادم <span class="l">SNI</span>، لكنه لا يقرأ المحتوى.</div>
+        </div>
+      </section>
+ 
+      <section id="kali">
+        <h2>Kali Linux والملفات</h2>
+        <p>غالباً يأتي Wireshark مثبتاً مع النسخة الافتراضية من Kali. استبدل <code>eth0</code> باسم واجهتك.</p>
+        <div id="cmds"></div>
+        <div class="card note">بعد إضافة المستخدم إلى مجموعة <code>wireshark</code> سجّل الخروج ثم الدخول حتى يتفعّل التغيير، ولا حاجة لتشغيل الواجهة بصلاحيات root.</div>
+      </section>
+    </main>
+  </div>
+</div>
+ 
+<footer>مشروع طلابي في الأمن السيبراني — مادة حماية الأنظمة</footer>
+ 
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ 
+/* ===== التبويبات ===== */
+const TAB_META = {
+  overview: { label: 'نظرة عامة', title: 'Wireshark | نظرة عامة' },
+  how:      { label: 'آلية العمل', title: 'Wireshark | آلية العمل' },
+  filters:  { label: 'فلاتر العرض', title: 'Wireshark | فلاتر العرض' },
+  scen:     { label: 'سيناريوهات أمنية', title: 'Wireshark | سيناريوهات أمنية' },
+  proto:    { label: 'مقارنة البروتوكولات', title: 'Wireshark | مقارنة البروتوكولات' },
+  sim:      { label: 'تجربة عملية', title: 'Wireshark | تجربة عملية' },
+  time:     { label: 'بصمة الحزمة', title: 'Wireshark | بصمة الحزمة' },
+  pcap:     { label: 'فحص .pcap ومقارنة التشفير', title: 'Wireshark | فحص .pcap' },
+  kali:     { label: 'Kali Linux والملفات', title: 'Wireshark | Kali Linux' }
+};
+
+function setTab(key){
+  document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
+  const btn = document.querySelector(`nav button[data-t="${key}"]`);
+  const sec = $('#'+key);
+  if(btn) btn.classList.add('on');
+  if(sec) sec.classList.add('on');
+
+  const meta = TAB_META[key] || { label: key, title: 'Wireshark' };
+  const hdrCode = $('header code');
+  if(hdrCode) hdrCode.textContent = `Wireshark · ${meta.label}`;
+  document.title = meta.title;
+  const hero = $('.hero');
+}
+
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick = () => setTab(b.dataset.t);
+});
+setTab('overview');
+ 
+/* ===== الفلاتر والأوامر: [النص ، الشرح] ===== */
+const filters=[
+ ['http','يعرض حركة HTTP غير المشفّرة.'],
+ ['dns','يعرض استعلامات وردود DNS.'],
+ ['tls','يعرض حركة TLS المشفّرة.'],
+ ['ip.addr == 192.168.1.50','كل ما يخرج من هذا العنوان أو يصل إليه.'],
+ ['tcp.port == 443','حزم TCP التي مصدرها أو وجهتها المنفذ 443.'],
+ ['tcp.flags.syn == 1 && tcp.flags.ack == 0','طلبات بدء الاتصال، مفيد لرصد فحص المنافذ.'],
+ ['http.request.method == "POST"','طلبات إرسال البيانات مثل نماذج الدخول.'],
+ ['tcp.analysis.retransmission','الحزم المعاد إرسالها، تدل على فقدان أو ازدحام.']
+];
+const cmds=[
+ ['sudo apt update && sudo apt install -y wireshark tshark','تثبيت الأداتين.'],
+ ['sudo dpkg-reconfigure wireshark-common','اختر Yes للسماح لغير root بالالتقاط.'],
+ ['sudo usermod -aG wireshark $USER','إضافة المستخدم الحالي إلى المجموعة.'],
+ ['wireshark &','تشغيل الواجهة الرسومية.'],
+ ['tshark -D','عرض واجهات الشبكة المتاحة.'],
+ ['tshark -i eth0 -a duration:60 -w capture.pcapng','التقاط لمدة 60 ثانية وحفظه في ملف.'],
+ ['tshark -r capture.pcapng -Y "dns"','قراءة الملف مع فلتر عرض.'],
+ ['wireshark capture.pcapng','فتح الملف المحفوظ في الواجهة.']
+];
+const render=list=>list.map(([c,d])=>`<div class="item"><div class="row"><code>${esc(c)}</code><button class="copy">نسخ</button></div><small>${d}</small></div>`).join('');
+$('#flist').innerHTML=render(filters);
+$('#cmds').innerHTML=render(cmds);
+ 
+/* ===== النسخ (مع بديل للمتصفحات القديمة) ===== */
+function fallback(t){
+  const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();
+  const ok=document.execCommand('copy');a.remove();return ok;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.copy'); if(!b)return;
+  const t=b.previousElementSibling.textContent; let ok=true;
+  try{await navigator.clipboard.writeText(t)}catch{ok=fallback(t)}
+  b.textContent=ok?'تم النسخ ✓':'انسخ يدوياً';
+  setTimeout(()=>b.textContent='نسخ',1600);
+});
+ 
+/* ===== المحاكي ===== */
+const me='192.168.1.50', srv='192.168.1.10', atk='192.168.1.66';
+const P=[];
+function add(src,dst,proto,sp,dp,info,note,extra={}){
+  P.push({no:P.length+1,time:(P.length*.0137).toFixed(4),src,dst,proto,sp,dp,info,note,...extra});
+}
+add(me,'192.168.1.1','DNS',51000,53,'Standard query A example.com','استعلام DNS مكشوف: يستطيع المراقب معرفة النطاق المطلوب.',{udp:1});
+add('192.168.1.1',me,'DNS',53,51000,'Standard query response A 203.0.113.20','رد طبيعي. قارن العنوان بالمتوقع لرصد DNS Spoofing.',{udp:1});
+add(me,'203.0.113.20','TCP',52100,443,'52100 → 443 [SYN]','بداية طبيعية لمصافحة TCP الثلاثية.',{syn:1,ack:0});
+add('203.0.113.20',me,'TCP',443,52100,'443 → 52100 [SYN, ACK]','المنفذ مفتوح والخادم يقبل الاتصال.',{syn:1,ack:1});
+add(me,'203.0.113.20','TCP',52100,443,'52100 → 443 [ACK]','اكتملت المصافحة.',{syn:0,ack:1});
+add(me,'203.0.113.20','TLS',52100,443,'Client Hello (SNI=example.com)','المحتوى اللاحق مشفّر، لكن اسم الخادم SNI ظاهر هنا.',{syn:0,ack:1});
+[21,22,23,80].forEach((port,i)=>{
+  add(atk,srv,'TCP',40000+i,port,`${40000+i} → ${port} [SYN]`,'مصدر واحد يجرّب منافذ متتالية: مؤشر على SYN Scan.',{syn:1,ack:0,cls:'syn'});
+  const open=port===22||port===80;
+  add(srv,atk,'TCP',port,40000+i,`${port} → ${40000+i} [${open?'SYN, ACK':'RST, ACK'}]`,open?'المنفذ '+port+' مفتوح وانكشف للفاحص.':'المنفذ '+port+' مغلق.',{syn:open?1:0,ack:1});
+});
+add(me,srv,'HTTP',52200,80,'POST /login HTTP/1.1','خطر عالٍ: اسم المستخدم وكلمة المرور بنص واضح. يجب فرض HTTPS.',{syn:0,ack:1,post:1,cls:'bad',body:'username=student&password=Demo123'});
+ 
+/* محلّل مبسّط: يدعم البروتوكولات و == والربط بـ && و || */
+function term(t){
+  t=t.trim().toLowerCase(); let m;
+  if(t==='tcp')return p=>!p.udp;
+  if(t==='udp')return p=>!!p.udp;
+  if(t==='ip')return ()=>true;
+  if(['dns','tls','http'].includes(t))return p=>p.proto.toLowerCase()===t;
+  if(m=t.match(/^ip\.(addr|src|dst)\s*==\s*((\d{1,3}\.){3}\d{1,3})$/))
+    return p=>m[1]==='addr'?p.src===m[2]||p.dst===m[2]:p[m[1]]===m[2];
+  if(m=t.match(/^(tcp|udp)\.port\s*==\s*(\d+)$/))
+    return p=>(m[1]==='udp')===!!p.udp&&(p.sp==m[2]||p.dp==m[2]);
+  if(m=t.match(/^tcp\.flags\.(syn|ack)\s*==\s*([01])$/))
+    return p=>!p.udp&&p[m[1]]==m[2];
+  if(/^http\.request\.method\s*==\s*"post"$/.test(t))return p=>!!p.post;
+  return null;
+}
+function compile(q){
+  const groups=q.split('||').map(g=>g.split('&&').map(term));
+  if(groups.flat().includes(null))return null;
+  return p=>groups.some(g=>g.every(f=>f(p)));
+}
+function draw(){
+  const q=$('#q').value.trim(), f=q?compile(q):()=>true;
+  $('#q').className=q?(f?'ok':'err'):'';
+  if(!f){$('#count').textContent='صيغة غير مدعومة في هذا المحاكي. جرّب أحد الأزرار.';return}
+  const list=P.filter(f);
+  $('#count').textContent=`المعروض ${list.length} من ${P.length} حزمة`;
+  $('#pk tbody').innerHTML=list.map(p=>`<tr tabindex="0" data-n="${p.no}" class="${p.cls||''}"><td>${p.no}</td><td>${p.time}</td><td>${p.src}</td><td>${p.dst}</td><td>${p.proto}</td><td>${esc(p.info)}</td></tr>`).join('');
+  $('#det').textContent='اختر حزمة لعرض طبقاتها وتحليلها الأمني.';
+}
+function show(tr){
+  const p=P[tr.dataset.n-1];
+  document.querySelectorAll('#pk tr').forEach(r=>r.classList.toggle('sel',r===tr));
+  const layers=[
+    ['Frame',`Frame ${p.no}, Time ${p.time}s`],
+    ['Ethernet II','Source MAC → Destination MAC, Type: IPv4'],
+    ['Internet Protocol v4',`Src: ${p.src}, Dst: ${p.dst}`],
+    [p.udp?'User Datagram Protocol':'Transmission Control Protocol',`Src Port: ${p.sp}, Dst Port: ${p.dp}`+(p.udp?'':`, SYN=${p.syn}, ACK=${p.ack}`)]
+  ];
+  if(p.proto!=='TCP')layers.push([p.proto,p.info]);
+  if(p.body)layers.push(['HTML Form URL Encoded',p.body]);
+  $('#det').innerHTML=layers.map(([h,b])=>`<details open><summary>${h}</summary>${esc(b)}</details>`).join('')+`<p><b>التحليل الأمني:</b> ${p.note}</p>`;
+}
+const tbody=$('#pk tbody');
+tbody.onclick=e=>{const r=e.target.closest('tr');if(r)show(r)};
+tbody.onkeydown=e=>{if(e.key==='Enter')show(e.target)};
+$('#q').oninput=draw;
+['الكل','dns','tls','http','tcp.flags.syn == 1 && tcp.flags.ack == 0','ip.addr == 192.168.1.66'].forEach(t=>{
+  const b=document.createElement('button');b.className='chip';b.textContent=t;
+  if(t!=='الكل')b.classList.add('l');
+  b.onclick=()=>{$('#q').value=t==='الكل'?'':t;draw()};
+  $('#chips').append(b);
+});
+draw();
+ 
+/* ===== الخط الزمني ===== */
+const RISK={ok:['طبيعي','var(--green)'],sus:['مشبوه','var(--amber)'],bad:['خطر','var(--red)']};
+const EV=[
+ [0.0,'DNS Query',me,'192.168.1.1','DNS','ok','المستخدم يسأل عن عنوان النطاق قبل الاتصال.'],
+ [0.4,'TCP SYN → Port 22',atk,srv,'TCP','sus','مهاجم يختبر هل خدمة SSH مفتوحة.'],
+ [0.5,'TCP SYN → Port 80',atk,srv,'TCP','sus','منفذ ثانٍ خلال 0.1 ثانية: نمط فحص منافذ.'],
+ [0.9,'TLS Handshake',me,'203.0.113.20','TLS','ok','بدء اتصال مشفّر مع موقع خارجي.'],
+ [1.2,'HTTP POST /login',me,srv,'HTTP','bad','كلمة المرور تُرسل بنص واضح إلى الخادم الداخلي.']
+];
+const END=1.2, SLOW=5; /* كل ثانية في السيناريو = 5 ثوانٍ عرض */
+let now=0, last=null, raf=0, cur=-1;
+const pts=EV.map((e,i)=>{
+  const b=document.createElement('button');
+  b.className='pt';b.style.left=e[0]/END*100+'%';b.style.setProperty('--c',RISK[e[5]][1]);
+  b.innerHTML=`<span>${e[0].toFixed(1)}s</span>`;
+  b.setAttribute('aria-label',e[1]);
+  b.onclick=()=>{stop();now=e[0];paint()};
+  $('#track').append(b);return b;
+});
+function paint(){
+  $('#head').style.left=now/END*100+'%';
+  const i=EV.filter(e=>e[0]<=now+1e-9).length-1;
+  if(i===cur)return; cur=i;
+  pts.forEach((b,n)=>b.classList.toggle('on',n===i));
+  const [t,name,src,dst,proto,risk,why]=EV[i];
+  $('#card').style.setProperty('--c',RISK[risk][1]);
+  $('#card').innerHTML=`<h4 class="l">${name}</h4><p>الوقت: <code>${t.toFixed(1)}s</code> | البروتوكول: <code>${proto}</code></p><p><code>${src} → ${dst}</code></p><span class="risk">${RISK[risk][0]}</span><p>${why}</p>`;
+}
+function stop(){cancelAnimationFrame(raf);raf=0;last=null}
+function tick(ts){
+  if(last!==null)now=Math.min(END,now+(ts-last)/1000/SLOW);
+  last=ts;paint();
+  if(now<END)raf=requestAnimationFrame(tick);else stop();
+}
+$('#play').onclick=()=>{if(raf)return;if(now>=END)now=0;raf=requestAnimationFrame(tick)};
+$('#pause').onclick=stop;
+$('#reset').onclick=()=>{stop();now=0;paint()};
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',stop));
+paint();
+ 
+/* ===== فحص توقيع الملف ===== */
+const MAGIC={'d4c3b2a1':'pcap (Little-endian, µs)','a1b2c3d4':'pcap (Big-endian, µs)','4d3cb2a1':'pcap (Little-endian, ns)','a1b23c4d':'pcap (Big-endian, ns)','0a0d0d0a':'pcapng'};
+async function inspect(f){
+  if(!f)return;
+  try{
+    const bytes=new Uint8Array(await f.slice(0,4).arrayBuffer());
+    const hex=[...bytes].map(x=>x.toString(16).padStart(2,'0'));
+    const type=MAGIC[hex.join('')];
+    const ext=f.name.split('.').pop().toLowerCase();
+    let verdict=type?'✓ توقيع معروف لملف التقاط':'✗ ليس توقيع pcap أو pcapng';
+    if(type&&ext!==type.split(' ')[0])verdict+=' (لكن الامتداد لا يطابق المحتوى)';
+    const size=f.size<1024?f.size+' B':f.size<1048576?(f.size/1024).toFixed(1)+' KB':(f.size/1048576).toFixed(2)+' MB';
+    $('#info').innerHTML=`<p>الاسم: <span class="l">${esc(f.name)}</span></p><p>الحجم: <code>${size}</code></p><p>Magic Bytes: <code>${hex.join(' ')||'—'}</code></p><p>النوع: <code>${type||'Unknown'}</code></p><b>${verdict}</b>`;
+  }catch{$('#info').textContent='تعذّرت قراءة الملف. جرّب اختياره مرة أخرى.'}
+}
+const drop=$('#drop');
+['dragover','drop'].forEach(n=>window.addEventListener(n,e=>e.preventDefault()));
+drop.ondragover=()=>drop.classList.add('over');
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{drop.classList.remove('over');inspect(e.dataTransfer.files[0])};
+$('#file').onchange=e=>inspect(e.target.files[0]);
+ 
+/* ===== وضع العرض ===== */
+function present(on){
+  document.body.classList.toggle('present',on);
+  $('#pmode').textContent=on?'إنهاء العرض':'وضع العرض';
+  $('#pmode').setAttribute('aria-pressed',on);
+  try{localStorage.setItem('present',on?'1':'0')}catch{}
+}
+$('#pmode').onclick=()=>{present(!document.body.classList.contains('present'));scrollTo(0,0)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('present'))present(false)});
+try{if(localStorage.getItem('present')==='1')present(true)}catch{}
+</script>
+</body>
+</html>
+ 
