@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wireshark | دليل تحليل حزم الشبكة</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet"><style>
+/* ===== الألوان: عدّلها من هنا ===== */
+:root{color-scheme:dark;--bg:#0d1520;--panel:#132030;--line:#25384f;--text:#e3edf7;--muted:#93a8bf;--blue:#4aa8ff;--green:#5fd39a;--amber:#f2b84b;--red:#ff7b7b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.9}
+code,pre,.l{font-family:'JetBrains Mono',monospace;direction:ltr;unicode-bidi:isolate}
+code{color:var(--blue);font-size:.9em}
+.wrap{max-width:1180px;margin:auto;padding:0 18px}
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-block:12px}
+.hero{text-align:center;padding:42px 0 28px}
+.hero h1{font:700 clamp(2.4rem,8vw,4.2rem)/1.3 'JetBrains Mono',monospace;direction:ltr}
+.hero p{color:var(--muted);max-width:640px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.stats b{display:block;color:var(--blue)}
+.stats span{color:var(--muted);font-size:.85rem}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;padding-block:18px 40px;align-items:start}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+section{display:none}
+section.on{display:block;animation:f .25s}
+@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+h2{font-size:1.6rem;margin-bottom:10px}
+h4{font-size:1.05rem}
+section>p,section>ul,section>.card{margin-bottom:14px}
+ul,ol{padding-inline-start:22px}
+.note{border-inline-start:4px solid var(--blue)}
+.warn{border-inline-start:4px solid var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;direction:ltr;background:#09101a;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.row code{flex:1;overflow-x:auto;white-space:nowrap}
+.copy,.chip{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px 12px;font-size:.85rem;white-space:nowrap}
+.copy{font-family:Cairo,sans-serif;direction:rtl}
+.item{margin-bottom:14px}
+.item small{color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:var(--panel);color:var(--muted)}
+#pk{direction:ltr;font:.78rem 'JetBrains Mono',monospace;min-width:680px}
+#pk th,#pk td{text-align:left;white-space:nowrap}
+#pk tbody tr{cursor:pointer}
+#pk tbody tr:hover,#pk tr.sel{background:#1d3552}
+#pk tr.syn td{color:var(--amber)}
+#pk tr.bad td{color:var(--red)}
+#q{width:100%;direction:ltr;font-family:'JetBrains Mono',monospace;background:#09101a;color:var(--text);border:2px solid var(--line);border-radius:8px;padding:9px 12px}
+#q.ok{border-color:var(--green)}#q.err{border-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin-bottom:6px;direction:ltr;font:.82rem 'JetBrains Mono',monospace}
+summary{cursor:pointer;color:var(--blue)}
+footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);padding:18px}
+@media(max-width:760px){
+.stats{grid-template-columns:repeat(2,1fr)}
+.grid,.layout{grid-template-columns:minmax(0,1fr)}
+}
+/* ===== القائمة الجانبية الثابتة (بأسلوب Gemini) ===== */
+@media(min-width:901px){
+  body{padding-inline-start:320px}
+ .wrap{max-width:none;width:100%;margin:0;padding:0 28px}
+ main{max-width:1140px}
+  .layout{display:block;padding-block:18px 40px}
+  nav{
+    position:fixed;
+    top:12px;
+    right:12px;
+    width:316px;
+    height:calc(100vh - 24px);
+    z-index:50;
+    overflow-y:auto;
+    counter-reset:tab;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    background:linear-gradient(180deg,#0c1624,#09101a);
+    border:1.5px solid #2e4866;
+    border-radius:16px;
+    box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 0 1px rgba(74,168,255,.12),inset 0 1px 0 rgba(255,255,255,.06);
+    padding:18px 14px;
+  }
+  nav h3{
+    font-size:.9rem;
+    font-weight:700;
+    color:var(--muted);
+    margin:18px 12px 6px;
+  }
+  nav h3:first-child{margin-top:4px}
+  nav h3~h3{border-top:1px solid var(--line);padding-top:14px}
+ nav button{
+    counter-increment:tab;
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    min-height:48px;
+    font-size:1.05rem;
+    font-weight:600;
+    text-align:right;
+    background:rgba(19,32,48,.55);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 14px;
+    color:var(--text);
+    box-shadow:0 4px 12px rgba(0,0,0,.22);
+    transition:all .2s ease;
+  }
+  nav button::after{
+    content:counter(tab,decimal-leading-zero);
+    font:.78rem 'JetBrains Mono',monospace;
+    color:var(--muted);
+  }
+  nav button:hover{background:#132030}
+  nav button.on{
+    background:#173454;
+    border-color:var(--blue);
+    color:#fff;
+  }
+  nav button.on::after{color:var(--blue)}
+  body.present{padding-inline-start:0}
+  body.present nav{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;border-inline-end:none;border-bottom:1px solid var(--line)}
+}
+@media(max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav{display:flex;flex-direction:row;overflow-x:auto;gap:8px;padding:10px;background:#09101a;border-radius:12px}
+  nav h3{display:none}
+  nav button{white-space:nowrap;padding:8px 14px;font-size:1rem}
+}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ctrl .chip{font-size:1rem;padding:6px 18px}
+.tl{direction:ltr;padding:52px 30px}
+.track{position:relative;height:4px;background:var(--line)}
+#head{position:absolute;top:-8px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 8px 4px var(--blue);pointer-events:none;z-index:2}
+.pt{position:absolute;top:-10px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.pt.on{background:var(--c)}
+.pt span{position:absolute;top:26px;left:50%;transform:translateX(-50%);font:.75rem 'JetBrains Mono',monospace}
+.pt:nth-of-type(odd) span{top:-30px}
+#card{border-inline-start:6px solid var(--c);margin-bottom:14px}
+.risk{display:inline-block;border:1px solid var(--c);color:var(--c);border-radius:20px;padding:0 14px}
+/* ===== فحص الملفات والمقارنة ===== */
+#drop{display:block;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:30px;cursor:pointer;margin-bottom:12px}
+#drop.over,#drop:focus-within{border-color:var(--blue);background:var(--panel)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#info{overflow-wrap:anywhere}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cmp pre{background:#09101a;border-radius:8px;padding:10px;overflow-x:auto;text-align:left;font-size:.78rem;margin:8px 0}
+@media(max-width:760px){.cmp{grid-template-columns:minmax(0,1fr)}}
+/* ===== الهيرو ووضع العرض ===== */
+.hero h1{font-size:clamp(3.2rem,10vw,5.4rem);font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#ffffff,#4aa8ff,#5fd39a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #4aa8ff44)}
+.team{margin-top:14px;border-top:3px solid var(--blue)}
+.team h4{margin-bottom:6px}
+body.present .wrap{max-width:none}
+body.present .hero{display:none}
+body.present .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding-block:12px}
+body.present nav{position:static;flex-direction:row;flex-wrap:wrap;overflow:visible;padding:10px}
+body.present nav h3{display:none}
+body.present nav button{width:auto;min-height:52px;font-size:1.15rem}
+body.present main{zoom:1.3;min-width:0}
+body.present table,body.present #pk{min-width:0}
+body.present th,body.present td,body.present #pk th,body.present #pk td{white-space:normal;overflow-wrap:anywhere;padding:8px 6px}
+body.present .row code,body.present .cmp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1100px){body.present .cmp,body.present .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){body.present main{zoom:1.15}}
+</style></head><body><header><div class="wrap"><strong>الأمن السيبراني | حماية أنظمة التشغيل</strong><div><code>Wireshark</code><button class="chip" id="pmode" aria-pressed="false">وضع العرض</button></div></div></header><div class="wrap"><div class="hero"><h1>Wireshark</h1><p>أداة مفتوحة المصدر لتحليل الحزم <span class="l">(Packet Analyzer)</span>.<br>تلتقط حركة الشبكة وتعرض تفاصيل كل حزمة طبقة بطبقة.</p><div class="stats"><div class="card"><b class="l">.pcap / .pcapng</b><span>صيغ ملفات الالتقاط</span></div><div class="card"><b class="l">80 / 443 / 53</b><span>أبرز المنافذ</span></div><div class="card"><b class="l">Capture + Display</b><span>أنواع الفلاتر</span></div><div class="card"><b class="l">OSI L2 – L7</b><span>الطبقات التي تحللها</span></div></div></div><div class="layout"><nav aria-label="أقسام الدليل"><h3>الأساسيات</h3><button class="on" data-t="overview">نظرة عامة</button><button data-t="how">آلية العمل</button><button data-t="filters">فلاتر العرض</button><h3>التحليل الأمني</h3><button data-t="scen">سيناريوهات أمنية</button><button data-t="proto">مقارنة البروتوكولات</button><h3>التطبيق</h3><button data-t="sim">تجربة عملية</button><button data-t="time">بصمة الحزمة</button><button data-t="pcap">فحص .pcap ومقارنة التشفير</button><button data-t="kali">Kali Linux والملفات</button></nav><main><section id="overview" class="on"><h2>نظرة عامة</h2><p>Wireshark يقرأ الحزم المارة عبر كرت الشبكة ويحوّلها من بايتات خام إلى حقول مفهومة: من أرسل، ومن استقبل، وبأي بروتوكول، وماذا تحمل.</p><h4>متى نستخدمه؟</h4><ul><li>تشخيص مشاكل الاتصال والبطء.</li><li>التحقق من أن البيانات الحساسة مشفّرة.</li><li>التحقيق في الحوادث الأمنية وتحليل ملفات الالتقاط.</li><li>فهم البروتوكولات عملياً أثناء الدراسة.</li></ul><div class="card note"><b>ملاحظة:</b> استخدم الأداة فقط في شبكتك أو في مختبر لديك تصريح صريح بفحصه. التقاط بيانات الآخرين دون إذن مخالف للقانون.</div><div class="card team"><h4>فريق المشروع والإشراف</h4><p><b>إعداد وتنفيذ:</b>:سجاد</p><p><b>إشراف:</b> الأستاذ عباس</p></div></section><section id="how"><h2>آلية العمل</h2><p>تمر البيانات بثلاث مراحل متتالية:</p><div class="grid"><div class="card"><h4>1. التقاط <span class="l">Capture</span></h4>تنسخ مكتبة <code>libpcap</code> أو <code>Npcap</code> الحزم من الواجهة. وضع <code>Promiscuous</code> يسمح باستلام ما يصل الكرت حتى لو لم يكن موجهاً إليه.</div><div class="card"><h4>2. تفكيك <span class="l">Dissection</span></h4>تُفسَّر كل حزمة طبقياً: <code>Ethernet</code> ثم <code>IP</code> ثم <code>TCP/UDP</code> ثم بروتوكول التطبيق.</div><div class="card"><h4>3. تصفية <span class="l">Display Filter</span></h4>تُخفى الحزم غير المطلوبة من العرض دون حذفها من الملف.</div></div><div class="card note">فلتر الالتقاط (مثل <code>port 80</code>) يحدد ما يُسجَّل أصلاً، أما فلتر العرض (مثل <code>tcp.port == 80</code>) فيحدد ما تراه فقط.</div></section><section id="filters"><h2>فلاتر العرض</h2><div id="flist"></div></section><section id="scen"><h2>سيناريوهات أمنية</h2><div class="card item"><h4>بيانات دخول بنص واضح عبر HTTP</h4><p>موقع داخلي يرسل نموذج الدخول دون تشفير.</p><ol><li>طبّق <code>http.request.method == "POST"</code>.</li><li>افتح طبقة <code>HTML Form URL Encoded</code>، أو اختر <span class="l">Follow → HTTP Stream</span>.</li><li>إذا ظهرت كلمة المرور مقروءة فالمعالجة: فرض HTTPS وتفعيل HSTS وتغيير كلمة المرور المكشوفة.</li></ol></div><div class="card item"><h4>رصد Port Scan</h4><p>مصدر واحد يرسل SYN إلى منافذ كثيرة خلال وقت قصير.</p><ol><li>طبّق <code>tcp.flags.syn == 1 && tcp.flags.ack == 0</code>.</li><li>راجع <span class="l">Statistics → Conversations</span> لمعرفة عدد المنافذ لكل مصدر.</li><li>الرد <code>SYN, ACK</code> يعني منفذاً مفتوحاً، و<code>RST</code> يعني مغلقاً. المعالجة: جدار ناري و IDS.</li></ol></div><div class="card warn"><b>أخطاء شائعة:</b><ul><li>اعتبار كل SYN هجوماً؛ فهو بداية أي اتصال TCP طبيعي. انظر إلى النمط والعدد.</li><li>توقّع قراءة محتوى HTTPS مباشرة؛ يلزم مفاتيح الجلسة.</li><li>الالتقاط على الواجهة الخطأ، أو توقّع رؤية كل حركة الشبكة على منفذ Switch عادي.</li><li>مشاركة ملف <code>.pcapng</code> يحتوي كلمات مرور أو Cookies.</li></ul></div></section><section id="proto"><h2>مقارنة البروتوكولات</h2><div class="scroll"><table><tr><th>البروتوكول</th><th>المنفذ</th><th>التشفير</th><th>الاستخدام الأمني</th></tr><tr><td><code>HTTP</code></td><td><code>80/TCP</code></td><td style="color:var(--red)">لا يوجد</td><td>كشف البيانات المرسلة بنص واضح</td></tr><tr><td><code>HTTPS/TLS</code></td><td><code>443/TCP</code> (و UDP مع HTTP/3)</td><td style="color:var(--green)">مشفّر</td><td>فحص إصدار TLS والشهادة واسم الخادم SNI</td></tr><tr><td><code>DNS</code></td><td><code>53/UDP, TCP</code></td><td style="color:var(--amber)">غير مشفّر افتراضياً</td><td>رصد النطاقات المشبوهة و DNS Tunneling</td></tr><tr><td><code>SSH</code></td><td><code>22/TCP</code></td><td style="color:var(--green)">مشفّر</td><td>إدارة آمنة ورصد محاولات التخمين</td></tr></table></div></section><section id="sim"><h2>تجربة عملية</h2><p>بيانات وهمية للتعلّم. اكتب فلتراً أو اختر زراً، ثم اضغط على أي حزمة.</p><input id="q" aria-label="فلتر العرض" placeholder="Apply a display filter…  e.g. ip.addr == 192.168.1.50" spellcheck="false"><div class="chips" id="chips"></div><p id="count" aria-live="polite"></p><div class="scroll"><table id="pk"><thead><tr><th>No.</th><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Info</th></tr></thead><tbody></tbody></table></div><div id="det" class="card">اختر حزمة لعرض طبقاتها وتحليلها الأمني.</div></section><section id="time"><h2>بصمة الحزمة</h2><p>سيناريو وهمي: مستخدم يتصفح، ومهاجم يفحص المنافذ. شغّل التسلسل أو اضغط على أي نقطة.</p><div class="ctrl"><button class="chip" id="play">▶ تشغيل</button><button class="chip" id="pause">⏸ إيقاف</button><button class="chip" id="reset">↺ إعادة</button></div><div class="card tl" style="margin-bottom:14px"><div class="track" id="track"><div id="head"></div></div></div><div class="card" id="card"></div></section><section id="pcap"><h2>فحص .pcap ومقارنة التشفير</h2><label id="drop">اسحب ملف <code>.pcap</code> أو <code>.pcapng</code> وأفلته هنا، أو اضغط للاختيار.<br><small>الفحص محلي داخل المتصفح ولا يُرفع الملف.</small><input type="file" id="file" accept=".pcap,.pcapng"></label><div class="card" id="info" aria-live="polite">لم يُفحص أي ملف بعد.</div><h4>نفس طلب تسجيل الدخول: قبل التشفير وبعده</h4><div class="cmp"><div class="card" style="border-color:var(--red)"><b style="color:var(--red)">قبل: <span class="l">HTTP, Port 80</span></b><pre>POST /login HTTP/1.1
+Host: example.com
+Content-Type: application/x-www-form-urlencoded
+ 
+username=student&amp;password=Demo123</pre>المراقب يقرأ المسار واسم المستخدم وكلمة المرور.</div><div class="card" style="border-color:var(--green)"><b style="color:var(--green)">بعد: <span class="l">HTTPS/TLS, Port 443</span></b><pre>TLS Application Data
+17 03 03 00 8a
+9f 3c a1 7e 52 d8 0b 64 e3 19 ...
+[encrypted]</pre>المراقب يرى العناوين والمنافذ والأحجام والتوقيت، وغالباً اسم الخادم <span class="l">SNI</span>، لكنه لا يقرأ المحتوى.</div></div></section><section id="kali"><h2>Kali Linux والملفات</h2><p>غالباً يأتي Wireshark مثبتاً مع النسخة الافتراضية من Kali. استبدل <code>eth0</code> باسم واجهتك.</p><div id="cmds"></div><div class="card note">بعد إضافة المستخدم إلى مجموعة <code>wireshark</code> سجّل الخروج ثم الدخول حتى يتفعّل التغيير، ولا حاجة لتشغيل الواجهة بصلاحيات root.</div></section></main></div></div><footer>مشروع طلابي في الأمن السيبراني — مادة حماية الأنظمة</footer><script>(function(_0x){var _a=_0x.split('').reverse().join('');var _b=atob(_a);var _u=new TextDecoder().decode(Uint8Array.from(_b,c=>c.charCodeAt(0)));(new Function(_u))();})('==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');</script></body></html>
+ 
