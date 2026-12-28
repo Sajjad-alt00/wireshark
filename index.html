@@ -64,7 +64,7 @@ footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);pad
 .stats{grid-template-columns:repeat(2,1fr)}
 .grid,.layout{grid-template-columns:minmax(0,1fr)}
 }
-/* ===== القائمة الجانبية الثابتة (بأسلوب Gemini) ===== */
+/* ===== القائمة الجانبية الثابتة (بأسلوب) ===== */
 @media(min-width:901px){
   body{padding-inline-start:320px}
  .wrap{max-width:none;width:100%;margin:0;padding:0 28px}
@@ -157,8 +157,13 @@ footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);pad
 @media(max-width:760px){.cmp{grid-template-columns:minmax(0,1fr)}}
 /* ===== الهيرو ووضع العرض ===== */
 .hero h1{font-size:clamp(3.2rem,10vw,5.4rem);font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#ffffff,#4aa8ff,#5fd39a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #4aa8ff44)}
-.team{margin-top:14px;border-top:3px solid var(--blue)}
-.team h4{margin-bottom:6px}
+.team{margin-top:14px;border-top:3px solid var(--blue);text-align:center}
+.team-label{color:var(--muted);font-size:.9rem;margin-bottom:8px}
+.members{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.member{display:flex;align-items:center;gap:10px;background:#09101a;border:1px solid var(--line);border-radius:99px;padding:8px 8px 8px 22px}
+.member span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--green));color:#09101a;font-weight:800;font-size:1.2rem}
+.member b{font-size:1.2rem}
+.supervisor{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted)}
 body.present .wrap{max-width:none}
 body.present .hero{display:none}
 body.present .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding-block:12px}
@@ -215,6 +220,9 @@ body.present .row code,body.present .cmp pre{white-space:pre-wrap;overflow-wrap:
 .dk-slide.on{animation:slideIn .95s cubic-bezier(.22,1,.36,1)}
 .pkt{transition:left 1.8s cubic-bezier(.22,1,.36,1),background .6s ease,transform .6s ease}
 .ly{transition:.75s ease}
+@media(min-width:901px){
+  .hero,main{max-width:1140px;margin-inline:auto}
+}
 </style>
 </head>
 <body>
@@ -265,10 +273,19 @@ body.present .row code,body.present .cmp pre{white-space:pre-wrap;overflow-wrap:
         </ul>
         <div class="card note"><b>ملاحظة:</b> استخدم الأداة فقط في شبكتك أو في مختبر لديك تصريح صريح بفحصه. التقاط بيانات الآخرين دون إذن مخالف للقانون.</div>
         <div class="card team">
-          <h4>فريق المشروع والإشراف</h4>
-          <p><b>إعداد وتنفيذ:</b>:مجهول</p>
-          <p><b>إشراف:</b> الأستاذ عباس</p>
-        </div>
+  <h4>فريق المشروع</h4>
+  <p class="team-label">إعداد وتنفيذ</p>
+  <div class="members">
+    <div class="member"><span aria-hidden="true">س</span><b>سجاد جابر</b></div>
+    <div class="member"><span aria-hidden="true">ي</span><b>يوسف ميثم</b></div>
+  </div>
+  <div class="supervisor">
+  <p class="team-label">إشراف</p>
+  <div class="members">
+    <div class="member"><span aria-hidden="true">ع</span><b>الأستاذ عباس</b></div>
+  </div>
+</div>
+</div>
       </section>
  
       <section id="how">
@@ -307,6 +324,16 @@ body.present .row code,body.present .cmp pre{white-space:pre-wrap;overflow-wrap:
             <li>الرد <code>SYN, ACK</code> يعني منفذاً مفتوحاً، و<code>RST</code> يعني مغلقاً. المعالجة: جدار ناري و IDS.</li>
           </ol>
         </div>
+        <div class="card item">
+  <h4>رصد ARP Spoofing</h4>
+  <p>المهاجم <code>192.168.1.66</code> يرسل ردود ARP مزيفة يدّعي بيها إن عنوان الـ Gateway <code>192.168.1.1</code> يعود لعنوان MAC مالته، فتمر حركة الضحية من خلاله <span class="l">(Man-in-the-Middle)</span>.</p>
+  <ol>
+    <li>طبّق <code>arp.opcode == 2</code> حتى تشوف ردود ARP.</li>
+    <li>طبّق <code>arp.duplicate-address-detected</code> حتى تشوف تنبيه تكرار العنوان.</li>
+    <li>قارن عناوين MAC: إذا نفس الـ IP طلع ويا عنوانين مختلفين فهذا مؤشر قوي.</li>
+    <li>المعالجة: تفعيل <span class="l">Dynamic ARP Inspection</span> على الـ Switch، واستخدام HTTPS حتى ما ينقرأ المحتوى.</li>
+  </ol>
+</div>
         <div class="card warn"><b>أخطاء شائعة:</b>
           <ul>
             <li>اعتبار كل SYN هجوماً؛ فهو بداية أي اتصال TCP طبيعي. انظر إلى النمط والعدد.</li>
@@ -451,7 +478,7 @@ username=student&amp;password=Demo123</pre>المراقب يقرأ المسار 
     </div>
 
     <div class="dk-slide">
-      <h2>ليش نهتم بالتشفير؟ (HTTP vs HTTPS)</h2>
+      <h2> لماذا نهتم بالتشفير؟ (HTTP vs HTTPS)</h2>
       <div class="dk-flow">
         <div class="dk-box" style="border-color:var(--red);color:var(--red);max-width:380px">
           HTTP :80<br>
@@ -486,7 +513,7 @@ username=student&amp;password=Demo123</pre>المراقب يقرأ المسار 
     <button class="chip" id="dkNext">التالي ←</button>
   </div>
 </div>
-<footer>مشروع طلابي في الأمن السيبراني — مادة حماية الأنظمة</footer>
+<footer>مشروع طلابي في الأمن السيبراني — حماية الأنظمة </footer>
  
 <script>
 const $=s=>document.querySelector(s);
@@ -533,7 +560,8 @@ const filters=[
  ['tcp.port == 443','حزم TCP التي مصدرها أو وجهتها المنفذ 443.'],
  ['tcp.flags.syn == 1 && tcp.flags.ack == 0','طلبات بدء الاتصال، مفيد لرصد فحص المنافذ.'],
  ['http.request.method == "POST"','طلبات إرسال البيانات مثل نماذج الدخول.'],
- ['tcp.analysis.retransmission','الحزم المعاد إرسالها، تدل على فقدان أو ازدحام.']
+  ['tcp.analysis.retransmission','الحزم المعاد إرسالها، تدل على فقدان أو ازدحام.'],
+ ['arp.duplicate-address-detected','تنبيه على عنوان IP مرتبط بأكثر من MAC، مفيد لرصد ARP Spoofing.']
 ];
 const cmds=[
  ['sudo apt update && sudo apt install -y wireshark tshark','تثبيت الأداتين.'],
@@ -627,7 +655,7 @@ function show(tr){
 const tbody=$('#pk tbody');
 tbody.onclick=e=>{const r=e.target.closest('tr');if(r)show(r)};
 tbody.onkeydown=e=>{if(e.key==='Enter')show(e.target)};
-$('#q').oninput=draw;
+$('#q').oninput=()=>draw();
 ['الكل','dns','tls','http','tcp.flags.syn == 1 && tcp.flags.ack == 0','ip.addr == 192.168.1.66'].forEach(t=>{
   const b=document.createElement('button');b.className='chip';b.textContent=t;
   if(t!=='الكل')b.classList.add('l');
