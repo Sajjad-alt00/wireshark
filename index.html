@@ -16,6 +16,7 @@ code{color:var(--blue);font-size:.9em}
 header{border-bottom:1px solid var(--line);background:var(--panel)}
 header .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-block:12px}
 .hero{text-align:center;padding:42px 0 28px}
+.wrap:has(#overview:not(.on)) .hero{display:none}
 .hero h1{font:700 clamp(2.4rem,8vw,4.2rem)/1.3 'JetBrains Mono',monospace;direction:ltr}
 .hero p{color:var(--muted);max-width:640px;margin:auto}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px}
@@ -55,7 +56,7 @@ th{background:var(--panel);color:var(--muted)}
 #q{width:100%;direction:ltr;font-family:'JetBrains Mono',monospace;background:#09101a;color:var(--text);border:2px solid var(--line);border-radius:8px;padding:9px 12px}
 #q.ok{border-color:var(--green)}#q.err{border-color:var(--red)}
 #fexplain{margin:8px 0 12px;border-inline-start:4px solid var(--blue);font-size:.95rem}
-#fexplain .tag{display:inline-block;background:#09101a;border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin-inline-end:6px;font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--amber);direction:ltr}s
+#fexplain .tag{display:inline-block;background:#09101a;border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin-inline-end:6px;font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--amber);direction:ltr}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin-bottom:6px;direction:ltr;font:.82rem 'JetBrains Mono',monospace}
 summary{cursor:pointer;color:var(--blue)}
@@ -607,6 +608,9 @@ add(me,'203.0.113.20','TLS',52100,443,'Client Hello (SNI=example.com)','المح
   const open=port===22||port===80;
   add(srv,atk,'TCP',port,40000+i,`${port} → ${40000+i} [${open?'SYN, ACK':'RST, ACK'}]`,open?'المنفذ '+port+' مفتوح وانكشف للفاحص.':'المنفذ '+port+' مغلق.',{syn:open?1:0,ack:1});
 });
+add(me,srv,'TCP',52200,80,'52200 → 80 [SYN]','بداية مصافحة TCP مع الخادم الداخلي.',{syn:1,ack:0});
+add(srv,me,'TCP',80,52200,'80 → 52200 [SYN, ACK]','الخادم يقبل الاتصال.',{syn:1,ack:1});
+add(me,srv,'TCP',52200,80,'52200 → 80 [ACK]','اكتملت المصافحة.',{syn:0,ack:1});
 add(me,srv,'HTTP',52200,80,'POST /login HTTP/1.1','خطر عالٍ: اسم المستخدم وكلمة المرور بنص واضح. يجب فرض HTTPS.',{syn:0,ack:1,post:1,cls:'bad',body:'username=student&password=Demo123'});
  
 /* محلّل مبسّط: يدعم البروتوكولات و == والربط بـ && و || */
@@ -774,7 +778,7 @@ function present(on){
   try{localStorage.setItem('present',on?'1':'0')}catch{}
 }
 $('#pmode').onclick=()=>{present(!document.body.classList.contains('present'));scrollTo(0,0)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('present'))present(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('present')&&!$('#deck').classList.contains('on'))present(false)});
 try{if(localStorage.getItem('present')==='1')present(true)}catch{}
 const slides=[...document.querySelectorAll('.dk-slide')];let sIdx=0;
 let deckTimer=null, deckPlaying=false;
